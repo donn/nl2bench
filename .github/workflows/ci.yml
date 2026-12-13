@@ -4,33 +4,44 @@ name: CI
 on:
   push:
     branches:
-      - "*"
+      - "main"
   pull_request:
 
 jobs:
   lint_python:
     name: Lint Python Code
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v3
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Install Linters
         run: make venv
       - name: Lint
         run: make lint
   push_to_pypi:
     name: Build (and publish, if applicable)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     needs: lint_python
+    environment: pypi
+    permissions:
+      # Enable Trusted Publishing
+      id-token: write
+      # Enable Tagging & Releasing
+      contents: write
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v3
         with:
           fetch-depth: 0
-      - name: Export Repo URL
-        run: echo "REPO_URL=https://github.com/${{ github.repository }}" >> $GITHUB_ENV
-      - name: Export Branch Name
-        run: echo "BRANCH_NAME=${GITHUB_REF##*/}" >> $GITHUB_ENV
+      - name: Check for new version
+        if: ${{ github.event_name == 'push' }}
+        id: version
+        run: |
+          VERSION="$(perl -ne 'print $1 if /^version\s*=\s*\"(.+?)\"/' pyproject.toml)"
+          if ! gh release view $VERSION 2>&1 > /dev/null; then
+            echo "Uploading new version $VERSION if CI passes."
+            echo "new_version=$VERSION" >> $GITHUB_OUTPUT
+          fi
       - name: Set Up Python
         uses: actions/setup-python@v4
         with:
@@ -40,21 +51,14 @@ jobs:
           curl -LO https://github.com/antlr/website-antlr4/raw/gh-pages/download/antlr-4.9.3-complete.jar
       - name: Build Distribution
         run: make ANTLR4="java -jar $PWD/antlr-4.9.3-complete.jar"
-      - name: Set default for env.NEW_TAG
-        run: echo "NEW_TAG=NO_NEW_TAG" >> $GITHUB_ENV
-      - name: Check for new version
-        if: ${{ env.BRANCH_NAME == 'main' }}
+      # testing needs quaigh
+      - name: Create release
         run: |
-          make venv
-          cd ${GITHUB_WORKSPACE}/ && ./venv/bin/python3 .github/scripts/generate_tag.py
-      - name: Tag Commit
-        if: ${{ env.NEW_TAG != 'NO_NEW_TAG' }}
-        uses: tvdias/github-tagger@v0.0.1
-        with:
-          tag: "${{ env.NEW_TAG }}"
-          repo-token: "${{ secrets.MY_TOKEN }}"
-      - name: Publish
-        if: ${{ env.NEW_TAG != 'NO_NEW_TAG' }}
-        uses: pypa/gh-action-pypi-publish@master
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          gh release create $version \
+            --generate-notes \
+            --target "${{ github.ref_name }}" \
+            ./dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

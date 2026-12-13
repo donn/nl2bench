@@ -3,8 +3,7 @@
   flake,
   click,
   libparse,
-  black,
-  nix-gitignore,
+  ruff,
   buildPythonPackage,
   poetry-core,
   setuptools,
@@ -31,7 +30,7 @@ buildPythonPackage {
 
   nativeCheckInputs = [
     pytest
-    black
+    ruff
     quaigh
     pytestCheckHook
   ];

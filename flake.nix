@@ -15,17 +15,12 @@
 # limitations under the License.
 {
   inputs = {
-    nix-eda.url = "github:fossi-foundation/nix-eda/6.0.2";
-    quaigh = {
-      url = "github:donn/quaigh/nixos_25.11";
-      inputs.nixpkgs.follows = "nix-eda/nixpkgs";
-    };
+    nix-eda.url = "github:fossi-foundation/nix-eda/8.1.1";
   };
 
   outputs = {
     self,
     nix-eda,
-    quaigh,
     ...
   }: let
     nixpkgs = nix-eda.inputs.nixpkgs;
@@ -33,7 +28,6 @@
   in {
     overlays = {
       default = lib.composeManyExtensions [
-        (quaigh.overlays.default)
         (nix-eda.composePythonOverlay (pkgs': pkgs: pypkgs': pypkgs: let
           callPythonPackage = lib.callPackageWith (pkgs' // pypkgs');
         in {

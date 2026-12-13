@@ -6,3 +6,4 @@ requirements_tmp.txt
 **/.DS_Store
 /dist
 nl2bench/_nl2bench_antlr4*/
+/result*

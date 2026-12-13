@@ -1,13 +1,20 @@
 [project]
 name = "nl2bench"
-version = "0.13.0"
-description = "Converts from combinational netlists to the BENCH format for DFT"
+version = "0.14.0"
+description = "Converts from combinational netlists to the Bench format popular with DFT research utilities"
 authors = [
     {name = "Mohamed Gaber", email = "me@donn.website"}
 ]
 license = "Apache-2.0"
 readme = "Readme.md"
 requires-python = ">=3.10"
+dependencies = [
+    "click>=8,<9",
+    "antlr4-python3-runtime==4.9.*",
+    "lln-libparse==0.70.*",
+    "pyosys==0.71.*",
+    "immutabledict"
+]
 
 [project.urls]
 repository = "https://github.com/donn/nl2bench"
@@ -27,21 +34,16 @@ include = [
     {path = "nl2bench/_nl2bench_antlr4_liblogic/*.tokens", format = ["sdist", "wheel"]}
 ]
 
-[tool.poetry.dependencies]
-python = ">=3.10,<4"
-click = ">=8,<9"
-antlr4-python3-runtime = "==4.9.*"
-lln_libparse = "==0.56.*"
-immutabledict = "*"
-pyosys = "==0.60.*"
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "wheel",
+    "pytest"
+]
 
-[tool.poetry.group.dev.dependencies]
-wheel = "*"
-black = ">=24.4.0,<25"
+[tool.ruff]
+target-version = "py310"
 
-flake8 = ">=4"
-flake8-pytest-style = "*"
-
-pytest = "*"
-pytest-xdist = "*"
-pytest-cov = "*"
+[tool.ruff.lint]
+extend-select = ["I", "PL", "UP", "F"]
+ignore = ["PLR"]

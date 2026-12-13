@@ -1,7 +1,7 @@
-import os
+from pathlib import Path
 
 import pytest
 
 
 def pytest_configure():
-    pytest.test_root = os.path.abspath(os.path.dirname(__file__))
+    pytest.test_root = Path(__file__).resolve().parent

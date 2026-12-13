@@ -1,20 +1,9 @@
 # Copyright 2024 Mohamed Gaber
-
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-
-#      http://www.apache.org/licenses/LICENSE-2.0
-
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# SPDX-License-Identifier: Apache-2.0
 import functools
+from collections.abc import Iterable
 from io import TextIOWrapper
 from pathlib import Path
-from typing import Iterable, Dict, Optional, Set
 
 from . import nl_parser
 from .cell import Cell
@@ -44,9 +33,9 @@ def transform_function_rec(
             transform_function_rec(intermediate, arg, inst, f, depth + 1)
             return intermediate
         else:
-            assert (
-                arg in inst.io
-            ), f"Unrecognized input port {arg} in {inst.name} of kind {inst.kind}"
+            assert arg in inst.io, (
+                f"Unrecognized input port {arg} in {inst.name} of kind {inst.kind}"
+            )
             return n(inst.io[arg])
 
     if isinstance(current_function, str):
@@ -111,15 +100,15 @@ def statements_to_bench(inst: nl_parser.Instance, base: Cell, f: TextIOWrapper):
         if hooked := inst.io.get(output):
             # HACK FOR SKY130
             if function is None and inst.kind.startswith("sky130_fd_sc_hd__dlclkp_"):
-                function = "1"
+                function = "1"  # noqa: PLW2901
             transform_function_rec(hooked, function, inst, f)
 
 
 def netlist_to_bench(
     netlist: nl_parser.Netlist,
-    cells: Dict[str, Cell],
+    cells: dict[str, Cell],
     f: TextIOWrapper,
-    bypass_ios: Optional[Set[str]] = None,
+    bypass_ios: set[str] | None = None,
     msb_first: bool = False,
 ):
     bypass_ios = bypass_ios or set()
@@ -130,9 +119,9 @@ def netlist_to_bench(
             continue
         io_to_bench(port, f, msb_first)
     for inst in netlist.instances:
-        assert (
-            inst.kind in cells
-        ), f"Unknown cell {inst.kind}- are you sure the design is combinational?"
+        assert inst.kind in cells, (
+            f"Unknown cell {inst.kind}- are you sure the design is combinational?"
+        )
         base = cells[inst.kind]
         statements_to_bench(inst, base, f)
     for asst in netlist.assignments:
@@ -148,10 +137,10 @@ def verilog_netlist_to_bench(
     netlist_in: Path,
     lib_files: Iterable[str],
     f: TextIOWrapper,
-    bypass_ios: Optional[Set[str]] = None,
+    bypass_ios: set[str] | None = None,
     msb_first: bool = False,
 ):
-    cells: Dict[str, Cell] = functools.reduce(
+    cells: dict[str, Cell] = functools.reduce(
         lambda acc, path: acc.update(Cell.from_lib_file(path)) or acc,
         lib_files,
         {},

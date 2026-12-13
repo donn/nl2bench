@@ -1,5 +1,5 @@
-import os
 import pytest
+
 from nl2bench.cell import Cell
 
 
@@ -12,6 +12,6 @@ from nl2bench.cell import Cell
     ],
 )
 def test_cell_parse(scl):
-    lib = os.path.join(pytest.test_root, "tech", f"{scl}.lib")
+    lib = pytest.test_root / "tech" / f"{scl}.lib"
     cells = Cell.from_lib_file(lib)
     assert len(list(cells.keys())) != 0, "Failed to parse scl lib file"

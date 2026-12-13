@@ -1,9 +1,9 @@
-import os
-import pytest
-import subprocess
-from tempfile import NamedTemporaryFile
-from nl2bench.nl2bench import verilog_netlist_to_bench
 import gzip
+import subprocess
+
+import pytest
+
+from nl2bench.nl2bench import verilog_netlist_to_bench
 
 
 @pytest.mark.parametrize(
@@ -19,16 +19,22 @@ def test_basic(
     scl,
     design,
 ):
-    netlist = os.path.join(pytest.test_root, "designs", design, scl, "nl.v.gz")
-    lib = os.path.join(pytest.test_root, "tech", f"{scl}.lib")
-    expected = os.path.join(pytest.test_root, "designs", design, scl, "nl.bench.gz")
-    with (
-        NamedTemporaryFile("w", suffix=".bench") as f,
-        NamedTemporaryFile("wb", suffix=".expected.bench") as expected_x,
-        gzip.open(expected, "rb") as expected_c,
-    ):
-        expected_x.write(expected_c.read())
+    design_dir = pytest.test_root / "designs" / design / scl
+    netlist = design_dir / "nl.v.gz"
+    expected = design_dir / "nl.bench.gz"
+    lib = pytest.test_root / "tech" / f"{scl}.lib"
 
+    runs_dir = pytest.test_root / "runs"
+    run_dir = runs_dir / f"{design}_{scl}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    expected_x = run_dir / "expected.bench"
+    with gzip.open(expected, "rb") as f_in, open(expected_x, "wb") as f_out:
+        f_out.write(f_in.read())
+
+    got = run_dir / "got.bench"
+
+    with open(got, "w") as f:
         verilog_netlist_to_bench(netlist, [lib], f)
         f.flush()
-        subprocess.check_call(["quaigh", "equiv", expected_x.name, f.name])
+        subprocess.check_call(["quaigh", "equiv", expected_x, f.name])

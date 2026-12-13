@@ -1,17 +1,5 @@
-# Copyright 2024 Mohamed Gaber, Efabless Corporation
-
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-
-#      http://www.apache.org/licenses/LICENSE-2.0
-
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
+# Copyright 2024 Mohamed Gaber
+# SPDX-License-Identifier: Apache-2.0
 # Code partially adapted from Verilog Backend of:
 #
 # yosys -- Yosys Open SYnthesis Suite
@@ -30,10 +18,9 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-from pathlib import Path
 import shlex
-from typing import List, Dict, Optional, Tuple, Union
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from pyosys import libyosys as ys
 
@@ -42,29 +29,28 @@ from pyosys import libyosys as ys
 class Instance:
     name: str
     kind: str
-    io: Dict[str, str] = field(default_factory=lambda: {})
+    io: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
 class Port:
     name: str
     direction: str = "Unknown"
-    msb: Optional[int] = None
-    lsb: Optional[int] = None
+    msb: int | None = None
+    lsb: int | None = None
 
 
 @dataclass
 class Netlist:
     module: str = ""
-    ports: Dict[str, Port] = field(default_factory=lambda: {})
-    instances: List[Instance] = field(default_factory=lambda: [])
-    assignments: List[Tuple[str, Union[str, int]]] = field(default_factory=lambda: [])
+    ports: dict[str, Port] = field(default_factory=dict)
+    instances: list[Instance] = field(default_factory=list)
+    assignments: list[tuple[str, str | int]] = field(default_factory=list)
 
 
 def _clean_str(id: ys.IdString):
     string_id = id.str()
-    if string_id.startswith("\\"):
-        string_id = string_id[1:]
+    string_id = string_id.removeprefix("\\")
     return string_id
 
 
@@ -94,12 +80,11 @@ def _dump_sigbit(bit: ys.SigBit):
         else:
             return f"{_clean_str(bit.wire.name)}[{bit.offset}]"
     else:
+        assert bit.data in [ys.State.S1, ys.State.S0], "unknown constants not supported"
         if bit.data == ys.State.S1:
             return 1
         elif bit.data == ys.State.S0:
             return 0
-        else:
-            assert "unknown constants not supported"
 
 
 def parse(verilog_netlist: Path):
@@ -113,7 +98,7 @@ def parse(verilog_netlist: Path):
 
     ys_module = d.top_module()
 
-    ports: Dict[str, Port] = {
+    ports: dict[str, Port] = {
         # just to keep declaration order
         _clean_str(port): Port(name=_clean_str(port))
         for port in ys_module.ports
@@ -142,17 +127,17 @@ def parse(verilog_netlist: Path):
             lsb,
         )
 
-    assignments: List[Tuple[str, Union[int, str]]] = [
+    assignments: list[tuple[str, int | str]] = [
         ("__NL2BENCH_HI__", 1),
         ("__NL2BENCH_LO__", 0),
     ]
     for conn_from, conn_to in ys_module.connections_:
-        for i in range(0, conn_from.size()):
+        for i in range(conn_from.size()):
             bit_from = conn_from.extract(i).as_bit()
             bit_to = conn_to.extract(i).as_bit()
             assignments.append((_dump_sigbit(bit_from), _dump_sigbit(bit_to)))
 
-    instances: List[Instance] = []
+    instances: list[Instance] = []
     for cell_idstr in ys_module.cells_:
         cell = ys_module.cell(cell_idstr)
         instance_io = {}
